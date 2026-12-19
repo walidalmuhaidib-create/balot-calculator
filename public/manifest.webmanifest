@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "lang": "ar",
+  "dir": "rtl",
+  "name": "بلوت",
+  "short_name": "بلوت",
+  "description": "حاسبة نقاط البلوت",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#faf8f3",
+  "icons": [
+    { "src": "/balot-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/balot-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}
