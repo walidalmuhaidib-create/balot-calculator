@@ -1,7 +1,7 @@
 import {createRoot} from 'react-dom/client'
 import {useEffect, useRef, useState} from 'react'
-import {Check, ChevronUp, Clock3, Minus, Moon, Plus, RotateCcw, Sun, Trophy, Undo2, X} from 'lucide-react'
-import {addRound, isPair, MAX_POINTS, readPoints, TARGET, totals, winner, type Pair, type Team} from './scoring'
+import {Calculator, Check, ChevronUp, Clock3, Minus, Moon, Plus, RotateCcw, Sun, Trophy, Undo2, X} from 'lucide-react'
+import {limits, splitCards, type Contract, addRound, isPair, MAX_POINTS, readPoints, TARGET, totals, winner, type Pair, type Team} from './scoring'
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css'
 import '@fontsource/ibm-plex-sans-arabic/arabic-600.css'
 import '@fontsource/ibm-plex-sans-arabic/arabic-700.css'
@@ -74,6 +74,51 @@ function Result({scores, won, restart}: {scores: Pair, won: Team, restart: () =>
       <button className="primary" onClick={() => result.current?.close()}><Check/>تم</button>
     </dialog>
   </div>
+}
+
+function CardCalculator({apply}: {apply: (points: Pair) => void}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const [amount, setAmount] = useState('')
+  const [contract, setContract] = useState<Contract | null>(null)
+  const raw = amount.trim() ? readPoints(amount) : null
+  const max = limits[contract ?? 'hukm']
+  const invalid = raw === null || raw > max
+  const ready = !invalid && contract !== null
+
+  return <>
+    <button type="button" className="calculate" aria-haspopup="dialog" onClick={() => {
+      setAmount('')
+      setContract(null)
+      dialog.current?.showModal()
+      field.current?.focus()
+    }}><Calculator/>حساب النقاط</button>
+    <dialog ref={dialog} aria-labelledby="calc-title" className="calculator">
+      <div className="calc-title">
+        <h2 id="calc-title">حساب النقاط</h2>
+        <button type="button" aria-label="إغلاق" onClick={() => dialog.current?.close()}><X/></button>
+      </div>
+      <label htmlFor="cards">مجموع الأبناط مع آخر أكلة</label>
+      <input id="cards" ref={field} dir="ltr" inputMode="numeric" autoComplete="off" placeholder="67"
+        value={amount} onChange={e => setAmount(e.target.value)}
+        onKeyDown={e => {if (e.key === 'Enter') {e.preventDefault(); e.currentTarget.blur()}}}/>
+      {invalid && amount !== '' && <p role="alert">أدخل عددًا صحيحًا بين 0 و{max}</p>}
+      <div className="choices" role="group" aria-label="نوع اللعب">
+        {(['sun','hukm'] as const).map(mode =>
+          <button key={mode} type="button" aria-pressed={contract === mode}
+            onClick={() => setContract(mode)}>{mode === 'sun' ? 'صن' : 'حكم'}</button>)}
+      </div>
+      <h3>الأبناط لمين؟</h3>
+      <div className="choices">
+        {teams.map(team => <button type="button" key={team} disabled={!ready} onClick={() => {
+          if (!ready) return
+          apply(splitCards(raw, contract, team))
+          dialog.current?.close()
+        }}><Suit team={team}/>{names[team]}</button>)}
+      </div>
+      <small>اختيار الفريق يعبّي الخانتين قبل التسجيل. عدّل المشاريع يدويًا.</small>
+    </dialog>
+  </>
 }
 
 function PointEntry({team, value, change, invalid}: {
@@ -171,6 +216,7 @@ function App() {
       {won === null ?
         <form onSubmit={event => {
           event.preventDefault()
+          if (event.currentTarget.querySelector('dialog[open]')) return
           if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
           if (!draft.some(Boolean)) return setError('أدخل نقاط الجولة أولًا')
           setGame(game => ({...game, rounds: addRound(game.rounds, game.draft), draft: [0, 0]}))
@@ -181,7 +227,10 @@ function App() {
           <div className="fields">{teams.map(t => <PointEntry key={t} team={t} value={draft[t]}
             change={n => setDraft(t,n)} invalid={() => setError('أدخل عددًا صحيحًا بين 0 و999')}/>)}</div>
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="primary" type="submit"><Check/>تسجيل</button>
+          <div className="round-actions">
+            <button className="primary" type="submit"><Check/>تسجيل</button>
+            <CardCalculator apply={points => {setGame({rounds, draft: points, dark}); setError('')}}/>
+          </div>
         </form> :
         <Result scores={scores} won={won} restart={() => dialog.current?.showModal()}/>}
       <History rounds={rounds} undo={() => update(rounds.slice(0,-1))}/>

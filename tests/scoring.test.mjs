@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {addRound, readPoints, totals, winner, isPair} from '../src/scoring.ts'
+import {splitCards, addRound, readPoints, totals, winner, isPair} from '../src/scoring.ts'
 
 test('points accept western, Arabic and Persian digits', () => {
   for (const input of ['16','١٦','۱۶',' ١6 ']) assert.equal(readPoints(input),16)
@@ -67,4 +67,21 @@ test('a win blocks more rounds until the winning round is undone', () => {
 test('corrupt stored scores are rejected', () => {
   for (const p of [null, '44', [0], [5,'1'], [0,-1], [1,1,1]]) assert.equal(isPair(p),false)
   assert.equal(isPair([0,44]),true)
+})
+
+test('convert raw card points for either team', () => {
+  assert.deepEqual(splitCards(67,'sun',0),[14,12])
+  assert.deepEqual(splitCards(67,'sun',1),[12,14])
+  assert.deepEqual(splitCards(67,'hukm',0),[7,9])
+  assert.deepEqual(splitCards(67,'hukm',1),[9,7])
+  assert.deepEqual(splitCards(65,'sun',0),[13,13])
+  assert.deepEqual(splitCards(65,'hukm',0),[6,10])
+  for (const [mode,max,total] of [['sun',130,26],['hukm',162,16]]) {
+    for (let raw=0;raw<=max;raw++) {
+      const [a,b]=splitCards(raw,mode,0)
+      assert.equal(a+b,total)
+      assert.deepEqual(splitCards(raw,mode,1),[b,a])
+    }
+    for (const bad of [-1,0.5,max+1]) assert.throws(()=>splitCards(bad,mode,0))
+  }
 })
