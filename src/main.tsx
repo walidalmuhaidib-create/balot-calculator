@@ -99,7 +99,7 @@ function CardCalculator({apply}: {apply: (points: Pair) => void}) {
         <button type="button" aria-label="إغلاق" onClick={() => dialog.current?.close()}><X/></button>
       </div>
       <label htmlFor="cards">مجموع الأبناط مع آخر أكلة</label>
-      <input id="cards" ref={field} dir="ltr" inputMode="numeric" autoComplete="off" placeholder="67"
+      <input id="cards" ref={field} dir="ltr" inputMode="numeric" autoComplete="off"
         value={amount} onChange={e => setAmount(e.target.value)}
         onKeyDown={e => {if (e.key === 'Enter') {e.preventDefault(); e.currentTarget.blur()}}}/>
       {invalid && amount !== '' && <p role="alert">أدخل عددًا صحيحًا بين 0 و{max}</p>}
