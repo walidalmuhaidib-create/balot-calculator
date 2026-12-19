@@ -43,3 +43,16 @@ export function splitCards(raw: number, contract: Contract, team: Team): Pair {
   const rest = (sun ? 26 : 16) - points
   return team === 0 ? [points, rest] : [rest, points]
 }
+
+// An undoubled hand without projects. The defenders count before rounding.
+export function scoreBid(raw: number, contract: Contract, team: Team, buyer: Team | null): Pair {
+  if (buyer === null) return splitCards(raw, contract, team)
+  const defenders = buyer === 0 ? 1 : 0
+  const counted = team === defenders ? raw : limits[contract] - raw
+  const points = splitCards(counted, contract, defenders)
+  if (counted > limits[contract] / 2) {
+    points[defenders] += points[buyer]
+    points[buyer] = 0
+  }
+  return points
+}

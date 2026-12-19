@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {splitCards, addRound, readPoints, totals, winner, isPair} from '../src/scoring.ts'
+import {scoreBid, splitCards, addRound, readPoints, totals, winner, isPair} from '../src/scoring.ts'
 
 test('points accept western, Arabic and Persian digits', () => {
   for (const input of ['16','١٦','۱۶',' ١6 ']) assert.equal(readPoints(input),16)
@@ -83,5 +83,21 @@ test('convert raw card points for either team', () => {
       assert.deepEqual(splitCards(raw,mode,1),[b,a])
     }
     for (const bad of [-1,0.5,max+1]) assert.throws(()=>splitCards(bad,mode,0))
+  }
+})
+
+test('buyer selection changes lost hands, exact ties stay split', () => {
+  assert.deepEqual(scoreBid(67,'sun',0,0),[14,12])
+  assert.deepEqual(scoreBid(67,'sun',0,1),[26,0])
+  assert.deepEqual(scoreBid(63,'sun',0,0),[0,26])
+  assert.deepEqual(scoreBid(65,'sun',0,1),[13,13])
+  assert.deepEqual(scoreBid(81,'hukm',0,0),[8,8])
+  assert.deepEqual(scoreBid(82,'hukm',0,1),[16,0])
+  assert.deepEqual(scoreBid(96,'hukm',0,0),[9,7])
+  assert.deepEqual(scoreBid(96,'hukm',0,null),[10,6])
+  for(const [mode,max] of [['sun',130],['hukm',162]]) {
+    for(let i=0;i<=max;i++) for(const buyer of [0,1]) {
+      assert.deepEqual(scoreBid(i,mode,0,buyer),scoreBid(max-i,mode,1,buyer))
+    }
   }
 })

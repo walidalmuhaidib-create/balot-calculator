@@ -361,3 +361,5 @@ dialog p {margin: 10px 0 22px; color: var(--muted); font-size: 18px;}
 .choices button:enabled:hover {box-shadow:inset 0 0 0 2px var(--highlight);}
 .calculator small {display:block; margin-top:14px; color:var(--muted); font-size:15px;}
 @media(max-height:530px){.round-actions{margin-top:6px;}}
+.choices.buyer {grid-template-columns: 1fr 1fr 1.6fr; gap: 6px;}
+.choices.buyer button {font-size: 16px;}

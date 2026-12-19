@@ -1,7 +1,7 @@
 import {createRoot} from 'react-dom/client'
 import {useEffect, useRef, useState} from 'react'
 import {Calculator, Check, ChevronUp, Clock3, Minus, Moon, Plus, RotateCcw, Sun, Trophy, Undo2, X} from 'lucide-react'
-import {limits, splitCards, type Contract, addRound, isPair, MAX_POINTS, readPoints, TARGET, totals, winner, type Pair, type Team} from './scoring'
+import {limits, scoreBid, type Contract, addRound, isPair, MAX_POINTS, readPoints, TARGET, totals, winner, type Pair, type Team} from './scoring'
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css'
 import '@fontsource/ibm-plex-sans-arabic/arabic-600.css'
 import '@fontsource/ibm-plex-sans-arabic/arabic-700.css'
@@ -80,6 +80,7 @@ function CardCalculator({apply}: {apply: (points: Pair) => void}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const [amount, setAmount] = useState('')
+  const [buyer, setBuyer] = useState<Team | null>(null)
   const [contract, setContract] = useState<Contract | null>(null)
   const raw = amount.trim() ? readPoints(amount) : null
   const max = limits[contract ?? 'hukm']
@@ -90,6 +91,7 @@ function CardCalculator({apply}: {apply: (points: Pair) => void}) {
     <button type="button" className="calculate" aria-haspopup="dialog" onClick={() => {
       setAmount('')
       setContract(null)
+      setBuyer(null)
       dialog.current?.showModal()
       field.current?.focus()
     }}><Calculator/>حساب النقاط</button>
@@ -108,15 +110,21 @@ function CardCalculator({apply}: {apply: (points: Pair) => void}) {
           <button key={mode} type="button" aria-pressed={contract === mode}
             onClick={() => setContract(mode)}>{mode === 'sun' ? 'صن' : 'حكم'}</button>)}
       </div>
+      <h3>مين اشترى؟</h3>
+      <div className="choices buyer" role="group" aria-label="مين اشترى؟">
+        {teams.map(t => <button key={t} type="button" aria-pressed={buyer === t}
+          onClick={() => setBuyer(t)}>{names[t]}</button>)}
+        <button type="button" aria-pressed={buyer === null} onClick={() => setBuyer(null)}>تقسيم فقط</button>
+      </div>
       <h3>الأبناط لمين؟</h3>
-      <div className="choices">
+      <div className="choices" role="group" aria-label="الأبناط لمين؟">
         {teams.map(team => <button type="button" key={team} disabled={!ready} onClick={() => {
           if (!ready) return
-          apply(splitCards(raw, contract, team))
+          apply(scoreBid(raw, contract, team, buyer))
           dialog.current?.close()
         }}><Suit team={team}/>{names[team]}</button>)}
       </div>
-      <small>اختيار الفريق يعبّي الخانتين قبل التسجيل. عدّل المشاريع يدويًا.</small>
+      <small>اختيار صاحب الأبناط يعبّي الخانتين. حساب الشراء بدون مشاريع أو دبل.</small>
     </dialog>
   </>
 }
